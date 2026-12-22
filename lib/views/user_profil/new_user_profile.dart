@@ -5,16 +5,12 @@ import 'package:game_app/controllers/settings_controller.dart';
 import 'package:game_app/models/user_models/user_sign_in_model.dart';
 import 'package:game_app/views/constants/dialogs.dart';
 import 'package:game_app/views/constants/index.dart';
-import 'package:game_app/views/home_page/paymant/add_monay.dart';
 import 'package:game_app/views/user_profil/auth/tab_bar_view.dart';
 import 'package:game_app/views/user_profil/pages/about_us.dart';
 import 'package:game_app/views/user_profil/pages/legal_page.dart';
-import 'package:game_app/views/user_profil/pages/my_posts_page.dart';
-import 'package:game_app/views/user_profil/pages/notification.dart';
 import 'package:game_app/views/user_profil/pages/profile_settings.dart';
 import 'package:game_app/views/user_profil/pages/settings.dart' as page;
 
-import '../../controllers/wallet_controller.dart';
 
 const _gold = Color(0xFFFFC83D);
 const _cardTop = Color(0xFF232327);
@@ -73,33 +69,12 @@ class _NewUserProfilState extends State<NewUserProfil> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
                 children: [
                   if (loggedIn) ...[
-                    _ProfileHeader(me: me),
-                    const SizedBox(height: 14),
-                    _BalanceCard(
-                      onTopUp: () => Get.to(() => const TopUpScreen()),
-                    ),
-                    const SizedBox(height: 22),
-                    _Group(
-                      children: [
-                        _MenuTile(
-                          icon: IconlyLight.profile,
-                          title: 'profil',
-                          onTap: () async {
-                            await Get.to(
-                              () => ProfileSettings(
-                                medata: me,
-                                image: me.image ?? '',
-                              ),
-                            );
-                            _reload();
-                          },
-                        ),
-                        _MenuTile(
-                          icon: IconlyLight.paper,
-                          title: 'myPosts',
-                          onTap: () => Get.to(() => const MyPostsPage()),
-                        ),
-                      ],
+                    ProfileUserCard(
+                      me: me,
+                      onEdit: () async {
+                        await Get.to(() => ProfileSettings(medata: me, image: me.image ?? ''));
+                        _reload();
+                      },
                     ),
                   ] else
                     _GuestCard(
@@ -112,11 +87,6 @@ class _NewUserProfilState extends State<NewUserProfil> {
                         icon: IconlyLight.setting,
                         title: 'settings',
                         onTap: () => Get.to(() => const page.Settings()),
-                      ),
-                      _MenuTile(
-                        icon: IconlyLight.notification,
-                        title: 'notification',
-                        onTap: () => Get.to(() => NotificationPage()),
                       ),
                       _MenuTile(
                         icon: IconlyLight.infoSquare,
@@ -169,14 +139,34 @@ BoxDecoration _cardDecoration() => BoxDecoration(
 );
 
 /// Avatar, name, phone and the PUBG id of the signed-in user.
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.me});
+/// The user's card: picture, name, phone, PUBG id and referral code. Used by the profile page of the
+/// simple mode and by the one of the normal mode.
+class ProfileUserCard extends StatelessWidget {
+  const ProfileUserCard({required this.me, this.onEdit, super.key});
 
   final GetMeModel me;
+
+  /// The pencil on the right of the card (the profile settings); no pencil when null.
+  final VoidCallback? onEdit;
 
   static String? _clean(String? value) {
     final text = value?.trim();
     return text == null || text.isEmpty || text == 'null' ? null : text;
+  }
+
+  /// "62990344" -> "+993 62 99 03 44" (the code is not doubled when it is already there).
+  static String? _withCode(String? value) {
+    if (value == null) {
+      return null;
+    }
+    var digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('993') && digits.length > 8) {
+      digits = digits.substring(3);
+    }
+    if (digits.length == 8) {
+      return '+993 ${digits.substring(0, 2)} ${digits.substring(2, 4)} ${digits.substring(4, 6)} ${digits.substring(6)}';
+    }
+    return digits.isEmpty ? value : '+993 $digits';
   }
 
   String get _name {
@@ -201,12 +191,10 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final phone = _clean(me.phone);
-    final pubgId = _clean(me.pubgId);
-    final refCode = _clean(me.ref_code);
+    final phone = _withCode(_clean(me.phone));
     final url = _imageUrl;
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 30, 18, 18),
+      padding: const EdgeInsets.all(18),
       decoration: _cardDecoration(),
       child: Column(
         children: [
@@ -288,29 +276,25 @@ class _ProfileHeader extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onEdit != null) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: onEdit,
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _gold.withValues(alpha: 0.14),
+                      border: Border.all(color: _gold.withValues(alpha: 0.4)),
+                    ),
+                    child: const Icon(IconlyLight.editSquare, color: _gold, size: 20),
+                  ),
+                ),
+              ],
             ],
           ),
-          if (pubgId != null || refCode != null) ...[
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                if (pubgId != null)
-                  Expanded(
-                    child: _Chip(label: 'PUBG ID', value: pubgId),
-                  ),
-                if (pubgId != null && refCode != null)
-                  const SizedBox(width: 10),
-                if (refCode != null)
-                  Expanded(
-                    child: _Chip(
-                      label: 'referalKod'.tr,
-                      value: refCode,
-                      copyable: true,
-                    ),
-                  ),
-              ],
-            ),
-          ],
         ],
       ),
     );
@@ -333,168 +317,6 @@ class _ProfileHeader extends StatelessWidget {
     );
   }
 }
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.value,
-    this.copyable = false,
-  });
-
-  final String label;
-  final String value;
-  final bool copyable;
-
-  @override
-  Widget build(BuildContext context) {
-    final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    fontFamily: gilroyMedium,
-                    fontSize: 11,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontFamily: gilroyBold,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (copyable)
-            Icon(
-              Icons.copy_rounded,
-              size: 16,
-              color: Colors.white.withValues(alpha: 0.5),
-            ),
-        ],
-      ),
-    );
-    if (!copyable) {
-      return chip;
-    }
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        Clipboard.setData(ClipboardData(text: value));
-        showSnackBar('copy'.tr, value, kPrimaryColor);
-      },
-      child: chip,
-    );
-  }
-}
-
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.onTopUp});
-
-  final VoidCallback onTopUp;
-
-  @override
-  Widget build(BuildContext context) {
-    final wallet = Get.find<WalletController>();
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_gold.withValues(alpha: 0.22), _cardBottom],
-        ),
-        border: Border.all(color: _gold.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'balance'.tr,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.65),
-                    fontFamily: gilroyMedium,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Obx(
-                  () => Text(
-                    '${wallet.userMoney.value} TMT',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: _gold,
-                      fontFamily: gilroyBold,
-                      fontSize: 26,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          GestureDetector(
-            onTap: onTopUp,
-            child: Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFFD866), Color(0xFFFF9800)],
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.add_rounded,
-                    color: Color(0xFF1A1200),
-                    size: 20,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'cashHistory'.tr,
-                    style: const TextStyle(
-                      color: Color(0xFF1A1200),
-                      fontFamily: gilroyBold,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _GuestCard extends StatelessWidget {
   const _GuestCard({required this.onTap});
 

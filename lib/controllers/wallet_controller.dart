@@ -65,18 +65,27 @@ class WalletController extends GetxController {
     storage.write('cart', cartList);
   }
 
-  /// Shows [points] (a string such as "1000.00") as the balance; anything that
-  /// is not a number, e.g. from a failed request, shows 0.
+  /// Keeps the last known balance when a response omits it or fails to parse.
   void setMoneyFromPoints(String? points) {
-    userMoney.value = (points == null || double.tryParse(points) == null) ? '0' : points;
+    final amount = double.tryParse(points ?? '');
+    if (amount != null && amount.isFinite) {
+      userMoney.value = points!;
+    }
   }
 
-  dynamic getUserMoney() async {
+  Future<void> getUserMoney() async {
     final token = await Auth().getToken();
     if (token == null) {
       userMoney.value = '0';
     } else {
-      await PostByIdModel().getMe().then((value) => setMoneyFromPoints(value.points));
+      try {
+        final account = await PostByIdModel().getMe().timeout(
+          const Duration(seconds: 12),
+        );
+        setMoneyFromPoints(account.points);
+      } catch (_) {
+        // A temporary network error must not erase the displayed balance.
+      }
     }
   }
 }

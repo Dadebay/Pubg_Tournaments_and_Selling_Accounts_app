@@ -8,6 +8,7 @@ import 'package:game_app/views/constants/index.dart';
 import 'package:game_app/views/constants/profile_button.dart';
 import 'package:game_app/views/home_page/paymant/add_monay.dart';
 import 'package:game_app/views/user_profil/auth/tab_bar_view.dart';
+import 'package:game_app/views/user_profil/new_user_profile.dart' show ProfileUserCard;
 import 'package:game_app/views/user_profil/pages/about_us.dart';
 import 'package:game_app/views/user_profil/pages/legal_page.dart';
 import 'package:game_app/views/user_profil/pages/edit_work_profil.dart';
@@ -89,22 +90,20 @@ class _UserProfilState extends State<UserProfil> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.only(top: 12, bottom: 120),
                 children: [
-                  settingsController.loginUser.value
-                      ? ProfilButton(
-                          name: 'profil',
-                          onTap: () {
-                            final data = snapshot.data;
-                            if (data == null) return;
-                            Get.to(
-                              () => ProfileSettings(
-                                medata: data,
-                                image: data.image ?? '', // ✅ Safe null check
-                              ),
-                            );
-                          },
-                          icon: IconlyLight.profile,
-                        )
-                      : const SizedBox.shrink(),
+                  // The same user card as the simple mode's profile page.
+                  if (settingsController.loginUser.value)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                      child: ProfileUserCard(
+                        me: snapshot.data!,
+                        onEdit: () async {
+                          final data = snapshot.data;
+                          if (data == null) return;
+                          await Get.to(() => ProfileSettings(medata: data, image: data.image ?? ''));
+                          _refresh();
+                        },
+                      ),
+                    ),
                   ProfilButton(
                     name: 'settings',
                     onTap: () {

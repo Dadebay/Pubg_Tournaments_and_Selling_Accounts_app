@@ -143,40 +143,44 @@ class _LuckyPageState extends State<LuckyPage> with TickerProviderStateMixin {
       return;
     }
     final spin = LuckySpinResult.fromJson(data);
-    // Land the slice `prizeIndex` under the pointer at the top: the slices start
-    // at the top and run clockwise, so slice i is centered at (i + 0.5) * slice.
-    final slice = 2 * math.pi / game.prizes.length;
-    var index = spin.prizeIndex;
-    if (index < 0) {
-      // The server names the prize, not its position: find its slice.
-      index = game.prizes.indexWhere((p) => p.id == spin.prizeId);
-      if (index < 0) {
-        index = game.prizes.indexWhere((p) => p.points == spin.points);
-      }
-    }
-    index = index.clamp(0, game.prizes.length - 1);
-    final stop = -(index + 0.5) * slice;
-    final current = _angle;
-    var delta = (stop - current) % (2 * math.pi);
-    if (delta < 0) {
-      delta += 2 * math.pi;
-    }
-    _from = current;
-    _to = current + 2 * math.pi * 6 + delta;
+    final index = spin.resolvePrizeIndex(game.prizes);
     setState(() {
       final old = _data!;
-      _data = LuckyData(cashback: spin.cashback, spinsLeft: spin.cashback.floor(), spinPrice: old.spinPrice, games: old.games);
+      _data = LuckyData(
+        cashback: spin.cashback,
+        spinsLeft: spin.spinsLeft ?? spin.cashback.floor(),
+        spinPrice: old.spinPrice,
+        games: old.games,
+      );
     });
-    await _spin.forward(from: 0);
+    if (index != null) {
+      final slice = 2 * math.pi / game.prizes.length;
+      final stop = -(index + 0.5) * slice;
+      final current = _angle;
+      final delta = (stop - current) % (2 * math.pi);
+      _from = current;
+      _to = current + 2 * math.pi * 6 + delta;
+      await _spin.forward(from: 0);
+      if (!mounted) {
+        return;
+      }
+      _from = _to;
+      _spin.value = 0;
+    }
+    final wallet = Get.find<WalletController>();
+    if (spin.pointsBalance != null) {
+      wallet.setMoneyFromPoints(spin.pointsBalance!.toStringAsFixed(2));
+    } else {
+      await wallet.getUserMoney();
+    }
     if (!mounted) {
       return;
     }
-    _from = _to;
-    _spin.value = 0;
-    Get.find<WalletController>().setMoneyFromPoints(spin.pointsBalance?.toStringAsFixed(2));
-    setState(() => _busy = false);
-    await _showResult(spin, game.prizes[index]);
+    await _showResult(spin);
     await _load(quiet: true);
+    if (mounted) {
+      setState(() => _busy = false);
+    }
   }
 
   void _explainWhyNot(LuckyGame game) {
@@ -222,16 +226,16 @@ class _LuckyPageState extends State<LuckyPage> with TickerProviderStateMixin {
     }
   }
 
-  Future<void> _showResult(LuckySpinResult spin, LuckyPrize prize) {
+  Future<void> _showResult(LuckySpinResult spin) {
     return showDialog(
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withValues(alpha: 0.78),
       builder: (context) => _ResultDialog(
-        // What the server paid is what counts, not the slice the wheel stopped on:
-        // the wheel may land on a decorative slice while the spin pays 1 TMT.
+        // The result always reports the actual server payout.
         won: spin.points > 0,
-        label: '${spin.points == spin.points.roundToDouble() ? spin.points.toInt() : spin.points} TMT',
+        label:
+            '${spin.points == spin.points.roundToDouble() ? spin.points.toInt() : spin.points} TMT',
       ),
     );
   }

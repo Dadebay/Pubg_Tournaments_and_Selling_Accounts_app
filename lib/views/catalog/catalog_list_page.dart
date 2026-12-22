@@ -1,3 +1,4 @@
+import 'package:game_app/views/constants/adaptive_grid.dart';
 import 'package:game_app/models/catalog_model.dart';
 import 'package:game_app/repository/ucdayy_api.dart';
 import 'package:game_app/views/catalog/catalog_common.dart';
@@ -99,7 +100,7 @@ class _CatalogListPageState extends State<CatalogListPage> {
                     child: GridView.builder(
                       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 320, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.74),
+                      gridDelegate: const AdaptiveGridDelegate(mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.74),
                       itemCount: items.length,
                       itemBuilder: (context, index) => _tile(items[index]),
                     ),

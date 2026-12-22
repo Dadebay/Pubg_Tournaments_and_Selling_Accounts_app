@@ -1,3 +1,4 @@
+import 'package:game_app/views/constants/adaptive_grid.dart';
 import 'package:game_app/controllers/wallet_controller.dart';
 import 'package:game_app/provider/getkonkur.dart';
 import 'package:game_app/views/cards/concurs_card.dart';
@@ -145,7 +146,7 @@ class _GetGiftsScreenState extends State<GetGiftsScreen> {
                         physics: const BouncingScrollPhysics(),
                         scrollDirection: Axis.vertical,
                         // shrinkWrap: true,
-                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 320, childAspectRatio: 2.8 / 4),
+                        gridDelegate: const AdaptiveGridDelegate(childAspectRatio: 2.8 / 4),
                         itemBuilder: (context, index) {
                           return GiftCARD(model: gifts.giftsCart[index], selectedIndex: selectedIndex);
                         },

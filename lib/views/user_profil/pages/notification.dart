@@ -14,10 +14,14 @@ import '../../../models/notifications_model.dart';
 
 /// The notifications. Opened from the home page (the bell) it lists only the ones this account
 /// has not read ([onlyUnread]); the profile page shows all of them, read ones too.
+///
+/// With [asTab] it is the "News" tab of the simple mode: a tab of the bottom bar, so no back arrow and
+/// the title is "News".
 class NotificationPage extends StatefulWidget {
-  const NotificationPage({this.onlyUnread = false});
+  const NotificationPage({this.onlyUnread = false, this.asTab = false});
 
   final bool onlyUnread;
+  final bool asTab;
 
   @override
   State<NotificationPage> createState() => _NotificationPageState();
@@ -118,7 +122,7 @@ class _NotificationPageState extends State<NotificationPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kPrimaryColorBlack,
-      appBar: MyAppBar(fontSize: 18.0, backArrow: true, iconRemove: !_hasUnread, icon: _hasUnread ? _readAllButton() : null, name: 'notification', elevationWhite: true),
+      appBar: MyAppBar(fontSize: 18.0, backArrow: !widget.asTab, iconRemove: !_hasUnread, icon: _hasUnread ? _readAllButton() : null, name: widget.asTab ? 'newsTab' : 'notification', elevationWhite: true),
       body: FutureBuilder<List<NotifcationModel>>(
         future: _future,
         builder: (context, snapshot) {
@@ -138,7 +142,8 @@ class _NotificationPageState extends State<NotificationPage> {
             onRefresh: _refresh,
             child: ListView.builder(
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              // As a tab, room for the bottom bar that covers the end of the page.
+              padding: EdgeInsets.fromLTRB(16, 16, 16, widget.asTab ? 120 : 32),
               itemCount: items.length,
               itemBuilder: (context, index) => _NotificationCard(model: items[index], onOpen: () => _opened(items[index])),
             ),

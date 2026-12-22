@@ -1,3 +1,4 @@
+import 'package:game_app/views/constants/adaptive_grid.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:game_app/controllers/show_all_account_controller.dart';
 import 'package:game_app/models/home_page_model.dart';
@@ -348,9 +349,7 @@ class _ShowAllAccountsState extends State<ShowAllAccounts> {
               itemCount: controller.list.length,
               shrinkWrap: false,
               padding: const EdgeInsets.all(12.0),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 320,
-                mainAxisSpacing: 12,
+              gridDelegate: const AdaptiveGridDelegate(mainAxisSpacing: 12,
                 childAspectRatio: 0.68,
                 crossAxisSpacing: 10,
               ),

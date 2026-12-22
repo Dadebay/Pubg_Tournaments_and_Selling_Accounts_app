@@ -169,14 +169,17 @@ class _MyAppRunState extends State<MyAppRun> {
       darkTheme: _flutterTheme(),
       theme: _flutterTheme(),
       // The `material_ui` widgets read their own Theme, so it is given to them here.
-      builder: (context, child) => AdaptiveAppFrame(
-        child: fm.Theme(
-          data: _materialUiTheme(),
-          // Dialogs, bottom sheets and other popups of GetX are built from Flutter's own material
-          // widgets, so the `material_ui` widgets in them (TextField, ListTile, InkWell) find no
-          // Material around them ("No Material widget found"). One transparent Material over the
-          // whole app gives every route and popup the one they look for.
-          child: fm.Material(type: fm.MaterialType.transparency, child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => flutter_material.MediaQuery(
+        data: flutter_material.MediaQuery.of(context).copyWith(textScaler: flutter_material.TextScaler.noScaling),
+        child: AdaptiveAppFrame(
+          child: fm.Theme(
+            data: _materialUiTheme(),
+            // Dialogs, bottom sheets and other popups of GetX are built from Flutter's own material
+            // widgets, so the `material_ui` widgets in them (TextField, ListTile, InkWell) find no
+            // Material around them ("No Material widget found"). One transparent Material over the
+            // whole app gives every route and popup the one they look for.
+            child: fm.Material(type: fm.MaterialType.transparency, child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
       // The screens use the widgets of the `material_ui` package, which looks for its own

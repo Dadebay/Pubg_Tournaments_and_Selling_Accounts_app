@@ -103,6 +103,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:chewie/chewie.dart';
 import 'package:video_player/video_player.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
+import 'package:game_app/utils/account_video_cache.dart';
+import 'package:game_app/utils/media_url.dart';
 
 class VideoPLayerMine extends StatefulWidget {
   final String? videoURL;
@@ -118,10 +120,6 @@ class _VideoPLayerMineState extends State<VideoPLayerMine> {
   bool _isLoading = true;
   bool _hasError = false;
 
-  String _convertVideoUrl(String originalUrl) {
-    return originalUrl.replaceAll('http://216.250.11.240', 'http://ucdayy.com.tm');
-  }
-
   @override
   void initState() {
     super.initState();
@@ -130,14 +128,41 @@ class _VideoPLayerMineState extends State<VideoPLayerMine> {
 
   Future<void> _initializePlayer() async {
     try {
-      final convertedUrl = _convertVideoUrl(widget.videoURL!);
-      debugPrint('Loading video: $convertedUrl');
-
-      final controller = VideoPlayerController.networkUrl(Uri.parse(convertedUrl));
-      _videoPlayerController = controller;
-
-      await controller.initialize();
-
+      final url = mediaUrl(widget.videoURL);
+      if (url.isEmpty) {
+        throw const FormatException('Missing video URL');
+      }
+      VideoPlayerController? controller;
+      try {
+        final file = await AccountVideoCache.instance
+            .fileFor(url)
+            .timeout(const Duration(seconds: 20));
+        if (!mounted) {
+          return;
+        }
+        controller = VideoPlayerController.file(file);
+        _videoPlayerController = controller;
+        await controller.initialize().timeout(const Duration(seconds: 15));
+      } catch (_) {
+        if (!mounted) {
+          return;
+        }
+        // A failed download or a broken local file can still be streamed.
+        if (controller != null) {
+          _videoPlayerController = null;
+          await controller.dispose();
+          await AccountVideoCache.instance.remove(url);
+        }
+        if (!mounted) {
+          return;
+        }
+        controller = VideoPlayerController.networkUrl(Uri.parse(url));
+        _videoPlayerController = controller;
+        await controller.initialize().timeout(const Duration(seconds: 15));
+      }
+      if (!mounted) {
+        return;
+      }
       _chewieController = ChewieController(
         videoPlayerController: controller,
         autoPlay: true,
@@ -145,8 +170,13 @@ class _VideoPLayerMineState extends State<VideoPLayerMine> {
         allowFullScreen: true,
         allowMuting: true,
         showControls: true,
-        materialProgressColors: ChewieProgressColors(playedColor: Colors.red, handleColor: Colors.redAccent, backgroundColor: Colors.grey, bufferedColor: Colors.grey[300]!),
-        autoInitialize: true,
+        materialProgressColors: ChewieProgressColors(
+          playedColor: Colors.red,
+          handleColor: Colors.redAccent,
+          backgroundColor: Colors.grey,
+          bufferedColor: Colors.grey[300]!,
+        ),
+        autoInitialize: false,
       );
 
       if (!mounted) {

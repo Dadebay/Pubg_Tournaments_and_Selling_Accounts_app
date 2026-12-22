@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:game_app/models/best_players_model.dart';
+import 'package:game_app/utils/app_mode.dart';
 import 'package:game_app/views/constants/catalog_empty_state.dart';
 import 'package:game_app/views/constants/centered_header.dart';
 import 'package:game_app/views/constants/constants.dart';
@@ -85,7 +86,11 @@ class _BestPlayersState extends State<BestPlayers> {
         bottom: false,
         child: Column(
           children: [
-            CenteredHeader(title: 'bestPlayers2'.tr, onBack: Get.back),
+            // In the simple mode this page is a tab of the bottom bar, so it has nothing to go back to.
+            ValueListenableBuilder<bool>(
+              valueListenable: AppMode.restricted,
+              builder: (context, restricted, _) => CenteredHeader(title: 'bestPlayers2'.tr, onBack: restricted ? null : Get.back),
+            ),
             Expanded(
               child: FutureBuilder<List<BestPlayersModel>>(
                 future: _future,

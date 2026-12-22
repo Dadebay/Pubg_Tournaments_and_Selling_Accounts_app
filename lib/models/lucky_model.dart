@@ -4,6 +4,16 @@ double _num(dynamic value) => value is num ? value.toDouble() : double.tryParse(
 
 double? _positive(double? value) => value != null && value > 0 ? value : null;
 
+int? _spinCount(dynamic value) {
+  final number = num.tryParse('$value');
+  return number != null &&
+          number.isFinite &&
+          number >= 0 &&
+          number == number.floor()
+      ? number.toInt()
+      : null;
+}
+
 class LuckyPrize {
   const LuckyPrize({required this.id, required this.label, required this.points});
 
@@ -74,7 +84,7 @@ class LuckyData {
     final cashback = _num(map['cashback']);
     return LuckyData(
       cashback: cashback,
-      spinsLeft: map['spins_left'] == null ? cashback.floor() : (int.tryParse('${map['spins_left']}') ?? cashback.floor()),
+      spinsLeft: _spinCount(map['spins_left']) ?? cashback.floor(),
       // `null` (or 0) means buying spins is off: the buy button is hidden.
       spinPrice: _positive(map['spin_price'] == null ? (games.isEmpty ? null : games.first.spinPrice) : _num(map['spin_price'])),
       games: games,
@@ -84,7 +94,7 @@ class LuckyData {
 
 /// `POST /games/lucky/{id}/spin/`.
 class LuckySpinResult {
-  const LuckySpinResult({required this.won, required this.points, required this.prizeLabel, required this.prizeIndex, required this.prizeId, required this.cashback, required this.pointsBalance});
+  const LuckySpinResult({required this.won, required this.points, required this.prizeLabel, required this.prizeIndex, required this.prizeId, required this.cashback, required this.pointsBalance, this.spinsLeft});
 
   final bool won;
   final double points;
@@ -97,6 +107,27 @@ class LuckySpinResult {
   final int? prizeId;
   final double cashback;
   final double? pointsBalance;
+  final int? spinsLeft;
+
+  /// Use a server-selected slice only when it agrees with the actual payout.
+  /// If no slice matches, the UI shows the result without inventing a winner.
+  int? resolvePrizeIndex(List<LuckyPrize> prizes) {
+    bool matches(int index) =>
+        index >= 0 &&
+        index < prizes.length &&
+        (prizes[index].points - points).abs() < 0.000001;
+    if (matches(prizeIndex)) {
+      return prizeIndex;
+    }
+    final byId = prizes.indexWhere((prize) => prize.id == prizeId);
+    if (matches(byId)) {
+      return byId;
+    }
+    final byPoints = prizes.indexWhere(
+      (prize) => (prize.points - points).abs() < 0.000001,
+    );
+    return byPoints < 0 ? null : byPoints;
+  }
 
   factory LuckySpinResult.fromJson(Map<dynamic, dynamic> json) {
     final prize = json['prize'];
@@ -109,6 +140,7 @@ class LuckySpinResult {
       prizeId: prize is Map ? int.tryParse('${prize['id']}') : null,
       cashback: _num(cashback),
       pointsBalance: json['points_balance'] == null ? null : _num(json['points_balance']),
+      spinsLeft: _spinCount(json['spins_left']),
     );
   }
 }

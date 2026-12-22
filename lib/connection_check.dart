@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:game_app/models/user_models/abous_us_model.dart';
 import 'package:game_app/new_bottom_nav.dart';
+import 'package:game_app/utils/app_mode.dart';
 import 'package:game_app/utils/server_status.dart';
 import 'package:game_app/views/constants/index.dart';
 import 'package:game_app/views/splash/animated_splash.dart';
@@ -39,6 +40,8 @@ class _ConnectionCheckState extends State<ConnectionCheck> {
       final result = await InternetAddress.lookup('google.com');
       // The server is down or under maintenance: a notice covers the app until it is back.
       await ServerStatus.instance.ensureUp();
+      // The simple-mode switch (`/api/show/`): true -> the small app, false -> the whole app.
+      await AppMode.refresh();
       int a = 0;
       bool showPage = false;
       await AboutUsModel().getAboutUs().then((value) {
@@ -51,6 +54,7 @@ class _ConnectionCheckState extends State<ConnectionCheck> {
       if (a == 3) {
         showPage = true;
       }
+      final legacyRestricted = showPage;
       if (result.isNotEmpty && result.first.rawAddress.isNotEmpty) {
         final remaining = const Duration(milliseconds: 900) - DateTime.now().difference(_openedAt);
         if (remaining > Duration.zero) {
@@ -62,7 +66,12 @@ class _ConnectionCheckState extends State<ConnectionCheck> {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (BuildContext context) {
-              return showPage == false ? BottomNavBar(showPages: showPage) : NewBottomNavBar(showPages: showPage);
+              // `show` of /api/show/ (read above) puts the app in the simple mode, live: when the switch
+              // flips while the app runs, the bar follows. The old `pageShow` count keeps working.
+              return ValueListenableBuilder<bool>(
+                valueListenable: AppMode.restricted,
+                builder: (context, restricted, _) => (restricted || legacyRestricted) ? const NewBottomNavBar(showPages: true) : const BottomNavBar(showPages: false),
+              );
             },
           ),
         );

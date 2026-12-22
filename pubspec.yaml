@@ -1,5 +1,5 @@
 name: game_app
-version: 1.0.4+8
+version: 1.1.2+13
 publish_to: none
 description: A new Flutter project.
 environment:
@@ -38,6 +38,7 @@ dependencies:
 
   # --- Images, media & video ---
   cached_network_image:
+  flutter_cache_manager: ^3.5.0
   image_picker: ^1.2.4
   flutter_image_compress: ^2.4.0
   video_player: ^2.10.0

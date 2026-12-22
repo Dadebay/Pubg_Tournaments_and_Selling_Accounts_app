@@ -1,3 +1,4 @@
+import 'package:game_app/views/constants/adaptive_grid.dart';
 import 'package:game_app/views/constants/index.dart';
 
 class NotTournamentPage extends StatefulWidget {
@@ -555,7 +556,7 @@ class _NotTournamentPageState extends State<NotTournamentPage> {
             Expanded(
               child: GridView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 320, childAspectRatio: 0.85, crossAxisSpacing: 12, mainAxisSpacing: 12),
+                gridDelegate: const AdaptiveGridDelegate(childAspectRatio: 0.85, crossAxisSpacing: 12, mainAxisSpacing: 12),
                 itemCount: getInformationCategories().length,
                 itemBuilder: (context, index) {
                   final category = getInformationCategories()[index];

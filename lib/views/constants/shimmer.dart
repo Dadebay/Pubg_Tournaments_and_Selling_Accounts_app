@@ -1,3 +1,4 @@
+import 'package:game_app/views/constants/adaptive_grid.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Sweeps a soft highlight over [child] while something loads. Only the painted
@@ -85,7 +86,7 @@ class CatalogSkeletonGrid extends StatelessWidget {
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 320, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: premium ? 0.7 : 0.78),
+        gridDelegate: AdaptiveGridDelegate(mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: premium ? 0.7 : 0.78),
         itemBuilder: (context, index) => _SkeletonCard(premium: premium),
       ),
     );

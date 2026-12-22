@@ -1,3 +1,4 @@
+import 'package:game_app/views/constants/adaptive_grid.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -213,7 +214,7 @@ class _OtherConcursScreenState extends State<OtherConcursScreen> {
                   physics: const BouncingScrollPhysics(),
                   scrollDirection: Axis.vertical,
                   shrinkWrap: true,
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 320, childAspectRatio: 2.8 / 4),
+                  gridDelegate: const AdaptiveGridDelegate(childAspectRatio: 2.8 / 4),
                   itemBuilder: (context, index) {
                     return ThingsCards(model: snapshot.data![index], selectedIndex: selectedIndex);
                   },

@@ -287,6 +287,9 @@ class UcdayyApi {
   /// An empty list means every number is full or off. Never cached: load it each time the screen opens.
   static Future<ApiResult> getPhoneTopUpNumbers() => _get('/phone-topup/numbers/');
 
+  /// The numbers to send a terminal payment to: `{numbers: [{id, phone, note}]}`, no auth. The first one is used.
+  static Future<ApiResult> getTerminalNumbers() => _get('/terminal-numbers/');
+
   /// The banks the card payment supports: `[{id, name_tm, name_ru, enabled}]`, no auth.
   static Future<ApiResult> getPaymentBanks() => _get('/payment/banks/');
 

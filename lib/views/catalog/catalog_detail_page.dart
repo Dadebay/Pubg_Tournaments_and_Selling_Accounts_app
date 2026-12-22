@@ -1,3 +1,4 @@
+import 'package:game_app/views/constants/adaptive_grid.dart';
 import 'package:game_app/models/catalog_model.dart';
 import 'package:game_app/repository/ucdayy_api.dart';
 import 'package:game_app/views/catalog/catalog_buy.dart';
@@ -213,7 +214,7 @@ class _CatalogDetailPageState extends State<CatalogDetailPage> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _brand.products.length,
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 320, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.72),
+      gridDelegate: const AdaptiveGridDelegate(mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.72),
       itemBuilder: (context, index) => _productCard(_brand.products[index]),
     );
   }

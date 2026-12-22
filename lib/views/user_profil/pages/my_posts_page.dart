@@ -1,3 +1,4 @@
+import 'package:game_app/views/constants/adaptive_grid.dart';
 import 'package:game_app/models/get_posts_model.dart';
 import 'package:game_app/repository/ucdayy_api.dart';
 import 'package:game_app/views/cards/show_all_accounts_card.dart';
@@ -116,7 +117,7 @@ class _MyPostsPageState extends State<MyPostsPage> {
             padding: const EdgeInsets.all(12),
             physics: const BouncingScrollPhysics(),
             itemCount: posts.length,
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 320, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 3 / 4),
+            gridDelegate: const AdaptiveGridDelegate(mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 3 / 4),
             itemBuilder: (context, index) => Stack(
               children: [
                 Positioned.fill(child: ShowAllProductsCard(fav: false, model: posts[index])),

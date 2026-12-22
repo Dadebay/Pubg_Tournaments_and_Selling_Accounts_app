@@ -82,10 +82,8 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.debug
-            // minifyEnabled true  // Bu true olmalı
-            // shrinkResources true // Bu da true olmalı
-            // proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-       
+            minifyEnabled true
+            shrinkResources true
         }
     }
 }

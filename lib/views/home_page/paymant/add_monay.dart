@@ -56,7 +56,7 @@ class _TopUpScreenState extends State<TopUpScreen> {
     return full;
   }
 
-  /// The number is the same SIM number the TMCell page shows (the one with the most transfers left).
+  /// The number is the first one of `GET /terminal-numbers/` (the admin's list for terminal payments).
   /// It is shown with the instruction: send the amount to it, then send the receipt to the chat.
   Future<void> _payByTerminal() async {
     final amount = int.tryParse(terminalAmountController.text.trim());
@@ -64,13 +64,13 @@ class _TopUpScreenState extends State<TopUpScreen> {
       showSnackBar('Ýalňyşlyk', 'phoneTopUpAmountError', Colors.red);
       return;
     }
-    final result = await UcdayyApi.getPhoneTopUpNumbers();
+    final result = await UcdayyApi.getTerminalNumbers();
     final data = result.data;
     String phone = '';
-    if (result.ok && data is List) {
-      final items = data.whereType<Map>().toList()..sort((x, y) => (int.tryParse('${y['left_today']}') ?? 0).compareTo(int.tryParse('${x['left_today']}') ?? 0));
+    if (result.ok && data is Map && data['numbers'] is List) {
+      final items = (data['numbers'] as List).whereType<Map>().toList();
       if (items.isNotEmpty) {
-        phone = '${items.first['phone_full'] ?? items.first['phone'] ?? ''}'.trim();
+        phone = '${items.first['phone'] ?? ''}'.trim();
       }
     }
     if (phone.isEmpty || phone == 'null') {

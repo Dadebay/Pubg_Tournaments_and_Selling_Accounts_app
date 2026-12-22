@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
 
-import 'package:game_app/controllers/show_all_account_controller.dart';
-import 'package:game_app/controllers/wallet_controller.dart';
 import 'package:game_app/models/home_page_model.dart';
 import 'package:game_app/models/user_models/abous_us_model.dart';
 import 'package:game_app/utils/support_push.dart';
@@ -13,14 +11,13 @@ import 'package:game_app/views/constants/index.dart';
 import 'package:game_app/views/constants/notification_bell.dart';
 import 'package:game_app/views/constants/support_chat_button.dart';
 import 'package:game_app/views/home_page/home_banner.dart';
-import 'package:game_app/views/home_page/new_pubg_types.dart';
+import 'package:game_app/views/home_page/pubg_updates.dart';
 import 'package:http/http.dart' as http;
 import 'package:game_app/views/constants/refresh_header.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import '../../models/user_models/auth_model.dart';
 import '../../models/user_models/user_sign_in_model.dart';
-import '../cards/home_page_card.dart';
 
 class NewHomePage extends StatefulWidget {
   const NewHomePage({super.key});
@@ -30,9 +27,6 @@ class NewHomePage extends StatefulWidget {
 }
 
 class _NewHomePageState extends State<NewHomePage> {
-  final ShowAllAccountsController postsController = Get.put(
-    ShowAllAccountsController(),
-  );
   final RefreshController _refreshController = RefreshController(
     initialRefresh: false,
   );
@@ -47,9 +41,6 @@ class _NewHomePageState extends State<NewHomePage> {
     SupportPush.markHomeReady();
     getMe();
     _futureBanners = BannerModel().getBanners();
-
-    postsController.clearData();
-    postsController.fetchPosts(DANGEROUS_clearList: true);
     getData();
   }
 
@@ -66,31 +57,7 @@ class _NewHomePageState extends State<NewHomePage> {
     setState(() {
       _futureBanners = BannerModel().getBanners();
     });
-
-    postsController.clearData();
-    await postsController.fetchPosts(DANGEROUS_clearList: true);
-    await Get.find<WalletController>().getUserMoney();
     _refreshController.refreshCompleted();
-
-    if (postsController.list.length < 10 && postsController.list.isNotEmpty) {
-      _refreshController.loadNoData();
-    } else if (postsController.list.isEmpty) {
-      _refreshController.loadNoData();
-    } else {
-      _refreshController.resetNoData();
-    }
-  }
-
-  void _onLoading() async {
-    postsController.pageNumber.value++;
-    final int oldListLength = postsController.list.length;
-    await postsController.fetchPosts(DANGEROUS_clearList: false);
-
-    if (postsController.list.length > oldListLength) {
-      _refreshController.loadComplete();
-    } else {
-      _refreshController.loadNoData();
-    }
   }
 
   dynamic getData() async {
@@ -158,7 +125,6 @@ class _NewHomePageState extends State<NewHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final Size size = MediaQuery.of(context).size;
     return SafeArea(
       child: Scaffold(
         backgroundColor: kPrimaryColorBlack,
@@ -173,68 +139,18 @@ class _NewHomePageState extends State<NewHomePage> {
         body: Stack(
           children: [
             SmartRefresher(
-              footer: footer(),
               controller: _refreshController,
               onRefresh: _onRefresh,
-              onLoading: _onLoading,
               enablePullDown: true,
-              enablePullUp: true,
+              enablePullUp: false,
               physics: const BouncingScrollPhysics(),
               header: appRefreshHeader(),
               child: ListView(
                 children: [
                   HomeBanner(future: _futureBanners),
-                  listViewName('pubgTypes'.tr, false, size),
-                  NewPubgTypes(),
-                  listViewName('accountsForSale'.tr, true, size),
-                  Obx(() {
-                    if (postsController.isLoading.value &&
-                        postsController.list.isEmpty) {
-                      return Container(
-                        margin: const EdgeInsets.all(8),
-                        height: 220,
-                        width: double.infinity,
-                        child: Center(child: spinKit()),
-                      );
-                    } else if (postsController.list.isEmpty &&
-                        !postsController.isLoading.value) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Text('noPostsFound'.tr),
-                        ),
-                      );
-                    }
-
-                    return GridView.builder(
-                      itemCount: postsController.list.length,
-                      physics: const NeverScrollableScrollPhysics(),
-                      scrollDirection: Axis.vertical,
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.all(8.0),
-                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 480,
-                        mainAxisExtent: 188,
-                        mainAxisSpacing: 4,
-                        crossAxisSpacing: 8,
-                      ),
-                      itemBuilder: (BuildContext context, int index) {
-                        return HomePageCard(
-                          vip: postsController.list[index].vip!,
-                          model: postsController.list[index],
-                        );
-                      },
-                    );
-                  }),
-                  Obx(() {
-                    if (postsController.isLoadingMore.value) {
-                      return Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Center(child: spinKit()),
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  }),
+                  // The sections and the accounts for sale are not part of the simple mode: the news of the
+                  // latest PUBG update take their place (static, see pubg_updates.dart).
+                  const PubgUpdatesSection(),
                 ],
               ),
             ),
@@ -250,21 +166,4 @@ class _NewHomePageState extends State<NewHomePage> {
     );
   }
 
-  CustomFooter footer() {
-    return CustomFooter(
-      builder: (BuildContext context, LoadStatus? mode) {
-        Widget body;
-        if (mode == LoadStatus.idle) {
-          body = Text('Dowamyny ýüklemek üçin ýokary çekiň'.tr);
-        } else if (mode == LoadStatus.failed) {
-          body = Text('Ýüklemek başa barmady'.tr);
-        } else if (mode == LoadStatus.canLoading) {
-          body = Text('Dowamyny ýüklemek üçin goýberiň'.tr);
-        } else {
-          body = Text('Başga maglumat ýok'.tr);
-        }
-        return SizedBox(height: 55.0, child: Center(child: body));
-      },
-    );
-  }
 }

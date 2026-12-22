@@ -1,3 +1,4 @@
+import 'package:game_app/views/constants/adaptive_grid.dart';
 import 'package:game_app/views/constants/centered_header.dart';
 import 'package:game_app/views/constants/index.dart';
 import 'package:game_app/views/user_profil/pages/bought_gifts.dart';
@@ -25,11 +26,8 @@ class BoughtThings extends StatelessWidget {
           children: [
             CenteredHeader(title: 'orders'.tr, onBack: Get.back),
             Expanded(
-              child: GridView.extent(
-                maxCrossAxisExtent: 320,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-                childAspectRatio: 0.95,
+              child: GridView(
+                gridDelegate: const AdaptiveGridDelegate(mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.95),
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 physics: const BouncingScrollPhysics(),
                 children: [

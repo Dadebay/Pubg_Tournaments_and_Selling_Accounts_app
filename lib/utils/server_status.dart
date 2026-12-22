@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:game_app/utils/app_mode.dart';
 import 'package:game_app/utils/guard_client.dart' show GuardClient;
 import 'package:game_app/views/constants/constants.dart';
 import 'package:game_app/views/constants/maintenance_dialog.dart';
@@ -59,6 +60,8 @@ class ServerStatus with WidgetsBindingObserver {
 
   /// One quiet check: two failures in a row open the notice (a single hiccup does not).
   Future<void> _watch() async {
+    // The simple-mode switch (`/api/show/`) is read on the same rhythm, also while a notice is open.
+    unawaited(AppMode.refresh());
     if (_dialogOpen) {
       return;
     }

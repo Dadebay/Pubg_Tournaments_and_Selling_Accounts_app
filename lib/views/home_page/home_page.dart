@@ -8,7 +8,9 @@ import 'package:game_app/controllers/wallet_controller.dart';
 import 'package:game_app/models/get_posts_model.dart';
 import 'package:game_app/models/home_page_model.dart';
 import 'package:game_app/models/user_models/abous_us_model.dart';
+import 'package:game_app/utils/app_mode.dart';
 import 'package:game_app/utils/support_push.dart';
+import 'package:game_app/utils/account_video_cache.dart';
 import 'package:game_app/views/constants/blocked_dialog.dart';
 import 'package:game_app/views/constants/index.dart';
 import 'package:game_app/views/constants/notification_bell.dart';
@@ -57,13 +59,43 @@ class _HomePageState extends State<HomePage> {
     _futureVip = GetPostsAccountModel()
         .getVIPPosts(parametrs: {'page': '1', 'size': '10'})
         // Only VIP accounts are shown on the home page.
-        .then(
-          (items) => [
+        .then((items) {
+          final vip = [
             for (final item in items)
               if (item.vip == true) item,
-          ],
-        )
+          ];
+          unawaited(_prefetchVipVideos(vip));
+          return vip;
+        })
         .catchError((_) => <GetPostsAccountModel>[]);
+  }
+
+  Future<void> _prefetchVipVideos(List<GetPostsAccountModel> accounts) async {
+    for (final account in accounts.take(3)) {
+      if (!mounted) {
+        return;
+      }
+      try {
+        final videos = account.videos?.isNotEmpty == true
+            ? account.videos!
+            : account.id == null
+            ? const <GetAccountVideos>[]
+            : await GetAccountVideos()
+                  .getVideosById(account.id!)
+                  .timeout(const Duration(seconds: 10));
+        if (!mounted) {
+          return;
+        }
+        final video = videos
+            .where((video) => video.video?.isNotEmpty == true)
+            .firstOrNull;
+        if (video != null) {
+          unawaited(AccountVideoCache.instance.prefetch(video.video));
+        }
+      } catch (_) {
+        // Account cards still work if a video's metadata is unavailable.
+      }
+    }
   }
 
   /// The VIP accounts one under another, right under the section title.
@@ -168,7 +200,10 @@ class _HomePageState extends State<HomePage> {
     return SafeArea(
       child: Scaffold(
         backgroundColor: kPrimaryColorBlack,
-        appBar: const MyAppBar(fontSize: 0, backArrow: false, iconRemove: false, icon: NotificationBell(), name: appName, elevationWhite: false),
+        // The notification bell is not shown in the simple mode (the page is rebuilt when the mode changes).
+        appBar: AppMode.restricted.value
+            ? const MyAppBar(fontSize: 0, backArrow: false, iconRemove: true, name: appName, elevationWhite: false)
+            : const MyAppBar(fontSize: 0, backArrow: false, iconRemove: false, icon: NotificationBell(), name: appName, elevationWhite: false),
         body: Stack(
           children: [
             SmartRefresher(
@@ -182,7 +217,14 @@ class _HomePageState extends State<HomePage> {
               child: ListView(
                 children: [
                   HomeBanner(future: _futureBanners),
-                  if (showPage == false) ...[const HomeBalanceCard(), const HomeSections()],
+                  // The balance card and the four sections under it are hidden in the simple mode (live, see
+                  // AppMode) and by the old `pageShow` switch; the banners and the accounts stay.
+                  ValueListenableBuilder<bool>(
+                    valueListenable: AppMode.restricted,
+                    builder: (context, restricted, _) => (showPage || restricted)
+                        ? const SizedBox.shrink()
+                        : const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [HomeBalanceCard(), HomeSections()]),
+                  ),
                   const SizedBox(height: 10),
                   listViewName('homeVipAccounts'.tr, true, size, vipOnly: true),
                   _vipSection(),

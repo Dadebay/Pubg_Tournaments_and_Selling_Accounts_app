@@ -1,17 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:game_app/controllers/wallet_controller.dart';
+import 'package:game_app/utils/app_mode.dart';
 import 'package:get/get.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import 'constants.dart';
 
 /// The user's balance as a small pill (wallet icon and amount) for the right
-/// side of a page header. It is only as wide as its content.
+/// side of a page header. It is only as wide as its content. In the simple mode (see `AppMode`) it is
+/// hidden: no balance is shown anywhere.
 class BalanceChip extends StatelessWidget {
   const BalanceChip({super.key});
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppMode.restricted,
+      builder: (context, restricted, _) => restricted ? const SizedBox.shrink() : _chip(),
+    );
+  }
+
+  Widget _chip() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(

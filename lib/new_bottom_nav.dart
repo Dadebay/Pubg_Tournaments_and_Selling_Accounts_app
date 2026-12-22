@@ -3,12 +3,15 @@
 import 'package:game_app/views/buttons/animated_nav_icon.dart';
 import 'package:game_app/views/buttons/floating_nav_bar.dart';
 import 'package:game_app/views/constants/index.dart';
-import 'package:game_app/views/home_page/new_home_page.dart';
-import 'package:game_app/views/tournament_page/tounament_page_not.dart';
+import 'package:game_app/views/best_players/best_players.dart';
+import 'package:game_app/views/home_page/home_page.dart';
+import 'package:game_app/views/orders/orders_history_page.dart';
+import 'package:game_app/views/home_page/pubg_updates.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:game_app/views/user_profil/new_user_profile.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-// Apple (review) build: home, list and profile only.
+// Restricted mode (store review): home, news, best players, orders and profile; nothing that sells.
 const _reviewItems = [
   FloatingNavItem(
     kind: NavIconKind.home,
@@ -16,11 +19,27 @@ const _reviewItems = [
     selectedIcon: IconlyBold.home,
     label: 'bottomNavBar1',
   ),
+  // The news (announcements of the server) take the place of the Premium tab.
+  FloatingNavItem(
+    kind: NavIconKind.list,
+    icon: IconlyLight.paper,
+    selectedIcon: IconlyBold.paper,
+    label: 'newsTab',
+  ),
+  // A HugeIcons glyph keeps its own shape, so the tab does not play the checklist scene.
+  FloatingNavItem(
+    kind: NavIconKind.list,
+    icon: IconlyLight.star,
+    selectedIcon: IconlyBold.star,
+    hugeIcon: HugeIcons.strokeRoundedChampion,
+    label: 'bestPlayers',
+  ),
+  // The orders stay open in the simple mode too.
   FloatingNavItem(
     kind: NavIconKind.list,
     icon: IconlyLight.document,
     selectedIcon: IconlyBold.document,
-    label: 'bottomNavBar2',
+    label: 'orderTab',
   ),
   FloatingNavItem(
     kind: NavIconKind.profile,
@@ -41,8 +60,11 @@ class _NewBottomNavBarState extends State<NewBottomNavBar> {
   int selectedIndex = 0;
 
   List page2 = [
-    const NewHomePage(),
-    const NotTournamentPage(),
+    // The same home page as the normal mode; the balance card and the four sections are hidden in it.
+    const HomePage(),
+    const PubgNewsPage(),
+    const BestPlayers(),
+    const OrdersHistoryPage(backArrow: false),
     const NewUserProfil(),
   ];
   @override

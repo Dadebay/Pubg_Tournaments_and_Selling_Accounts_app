@@ -1,3 +1,4 @@
+import 'package:game_app/views/constants/adaptive_grid.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import '../constants/shimmer.dart';
@@ -369,7 +370,7 @@ class _WalletPageState extends State<WalletPage> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 320, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: premium ? 0.7 : 0.78),
+          gridDelegate: AdaptiveGridDelegate(mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: premium ? 0.7 : 0.78),
           itemBuilder: (context, index) => premium ? PremiumPackageCard(key: ValueKey(items[index].id), model: items[index]) : UcPackageCard(key: ValueKey(items[index].id), model: items[index]),
         );
       },
